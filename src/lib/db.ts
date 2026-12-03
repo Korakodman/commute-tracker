@@ -1,11 +1,8 @@
 import mongoose from "mongoose";
+import { parseServerEnvironment } from "@/lib/env";
 
 export async function connectDB() {
-  const MONGODB_URL = process.env.MONGODB_URL;
-
-  if (!MONGODB_URL) {
-    throw new Error("Please define MONGODB_URL in .env.local");
-  }
+  const { MONGODB_URL } = parseServerEnvironment();
 
   if (mongoose.connection.readyState === 1) {
     return;

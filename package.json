@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest",
-    "bootstrap-owner": "node --experimental-strip-types scripts/bootstrap-owner.ts"
+    "bootstrap-owner": "tsx scripts/bootstrap-owner.ts"
   },
   "dependencies": {
     "@better-auth/mongo-adapter": "^1.7.17",

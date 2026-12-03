@@ -1,25 +1,18 @@
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { MongoClient } from "mongodb";
+import { parseServerEnvironment, type ServerEnvironment } from "@/lib/env";
 
 const globalForAuth = globalThis as typeof globalThis & {
   __commuteAuthMongoClient?: MongoClient;
 };
 
-function requiredEnvironment(name: string): string {
-  const value = process.env[name]?.trim();
-
-  if (!value) {
-    throw new Error(`${name} is required for authentication`);
-  }
-
-  return value;
-}
-
-export function getAuthMongoClient(): MongoClient {
+export function getAuthMongoClient(
+  environment: ServerEnvironment = parseServerEnvironment()
+): MongoClient {
   if (!globalForAuth.__commuteAuthMongoClient) {
     globalForAuth.__commuteAuthMongoClient = new MongoClient(
-      requiredEnvironment("MONGODB_URL")
+      environment.MONGODB_URL
     );
   }
 
@@ -28,26 +21,20 @@ export function getAuthMongoClient(): MongoClient {
 
 export function createAuthInstance({
   disableSignUp = true,
-  client = getAuthMongoClient(),
+  client,
 }: {
   disableSignUp?: boolean;
   client?: MongoClient;
 } = {}) {
-  const baseURL = requiredEnvironment("BETTER_AUTH_URL");
-  requiredEnvironment("BETTER_AUTH_SECRET");
-
-  try {
-    new URL(baseURL);
-  } catch {
-    throw new Error("BETTER_AUTH_URL must be a valid URL");
-  }
+  const environment = parseServerEnvironment();
+  const authClient = client ?? getAuthMongoClient(environment);
 
   const options: BetterAuthOptions = {
     appName: "Commute Tracker",
-    baseURL,
-    secret: process.env.BETTER_AUTH_SECRET,
-    trustedOrigins: [baseURL],
-    database: mongodbAdapter(client.db(), { client }),
+    baseURL: environment.BETTER_AUTH_URL,
+    secret: environment.BETTER_AUTH_SECRET,
+    trustedOrigins: [environment.BETTER_AUTH_URL],
+    database: mongodbAdapter(authClient.db(), { client: authClient }),
     emailAndPassword: {
       enabled: true,
       disableSignUp,
