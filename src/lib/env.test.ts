@@ -18,7 +18,7 @@ describe("parseServerEnvironment", () => {
   });
 
   test("ปฏิเสธ MONGODB_URL ที่หายไป", () => {
-    const { MONGODB_URL: _, ...environment } = validEnvironment;
+    const environment = { ...validEnvironment, MONGODB_URL: undefined };
 
     expect(() => parseServerEnvironment(environment)).toThrow(
       "MONGODB_URL"
@@ -51,7 +51,10 @@ describe("parseServerEnvironment", () => {
   });
 
   test("ปฏิเสธเมื่อไม่มี Better Auth Secret", () => {
-    const { BETTER_AUTH_SECRET: _, ...environment } = validEnvironment;
+    const environment = {
+      ...validEnvironment,
+      BETTER_AUTH_SECRET: undefined,
+    };
 
     expect(() => parseServerEnvironment(environment)).toThrow(
       "BETTER_AUTH_SECRET"
@@ -65,6 +68,33 @@ describe("parseServerEnvironment", () => {
         BETTER_AUTH_URL: "not-a-url",
       })
     ).toThrow("BETTER_AUTH_URL");
+  });
+
+  test("ยอมรับ MongoDB SRV URL", () => {
+    expect(
+      parseServerEnvironment({
+        ...validEnvironment,
+        MONGODB_URL:
+          "mongodb+srv://cluster.example.com/commute-tracker?retryWrites=true",
+      }).MONGODB_URL
+    ).toContain("mongodb+srv://");
+  });
+
+  test("Production ปฏิเสธ Database Name ที่ URL encode", () => {
+    expect(() =>
+      parseServerEnvironment({
+        ...validEnvironment,
+        NODE_ENV: "production",
+        MONGODB_URL:
+          "mongodb://127.0.0.1:27017/commute%2Dtracker%2Dtest?replicaSet=rs0",
+      })
+    ).toThrow("test database");
+  });
+
+  test("ปฏิเสธเมื่อไม่มี NODE_ENV", () => {
+    const environment = { ...validEnvironment, NODE_ENV: undefined };
+
+    expect(() => parseServerEnvironment(environment)).toThrow("NODE_ENV");
   });
 
   test("Production ห้ามใช้ commute-tracker-test", () => {

@@ -25,9 +25,7 @@ const serverEnvironmentSchema = z.object({
     }, "MONGODB_URL must be a valid MongoDB URL with a database name"),
   BETTER_AUTH_SECRET: z.string().trim().min(1),
   BETTER_AUTH_URL: z.string().trim().url(),
-  NODE_ENV: z
-    .enum(["development", "test", "production"])
-    .default("development"),
+  NODE_ENV: z.enum(["development", "test", "production"]),
 });
 
 export type ServerEnvironment = z.infer<typeof serverEnvironmentSchema>;
@@ -40,6 +38,10 @@ function getDatabaseName(mongodbURL: string): string {
   return decodeURIComponent(url.pathname.replace(/^\//, ""));
 }
 
+export function isTestDatabaseURL(mongodbURL: string): boolean {
+  return getDatabaseName(mongodbURL) === TEST_DATABASE_NAME;
+}
+
 export function parseServerEnvironment(
   input: EnvironmentInput = process.env
 ): ServerEnvironment {
@@ -47,7 +49,7 @@ export function parseServerEnvironment(
     MONGODB_URL: input.MONGODB_URL,
     BETTER_AUTH_SECRET: input.BETTER_AUTH_SECRET,
     BETTER_AUTH_URL: input.BETTER_AUTH_URL,
-    NODE_ENV: input.NODE_ENV ?? "development",
+    NODE_ENV: input.NODE_ENV,
   });
 
   if (!result.success) {
@@ -63,7 +65,7 @@ export function parseServerEnvironment(
 
   if (
     result.data.NODE_ENV === "production" &&
-    getDatabaseName(result.data.MONGODB_URL) === TEST_DATABASE_NAME
+    isTestDatabaseURL(result.data.MONGODB_URL)
   ) {
     throw new Error(
       "Production environment cannot use the test database"

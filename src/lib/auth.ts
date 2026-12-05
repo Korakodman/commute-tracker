@@ -1,14 +1,18 @@
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { MongoClient } from "mongodb";
-import { parseServerEnvironment, type ServerEnvironment } from "@/lib/env";
+import {
+  parseServerEnvironment,
+  type EnvironmentInput,
+  type ServerEnvironment,
+} from "@/lib/env";
 
 const globalForAuth = globalThis as typeof globalThis & {
   __commuteAuthMongoClient?: MongoClient;
 };
 
-export function getAuthMongoClient(
-  environment: ServerEnvironment = parseServerEnvironment()
+function getAuthMongoClientFromEnvironment(
+  environment: ServerEnvironment
 ): MongoClient {
   if (!globalForAuth.__commuteAuthMongoClient) {
     globalForAuth.__commuteAuthMongoClient = new MongoClient(
@@ -19,6 +23,12 @@ export function getAuthMongoClient(
   return globalForAuth.__commuteAuthMongoClient;
 }
 
+export function getAuthMongoClient(
+  input: EnvironmentInput = process.env
+): MongoClient {
+  return getAuthMongoClientFromEnvironment(parseServerEnvironment(input));
+}
+
 export function createAuthInstance({
   disableSignUp = true,
   client,
@@ -27,7 +37,8 @@ export function createAuthInstance({
   client?: MongoClient;
 } = {}) {
   const environment = parseServerEnvironment();
-  const authClient = client ?? getAuthMongoClient(environment);
+  const authClient =
+    client ?? getAuthMongoClientFromEnvironment(environment);
 
   const options: BetterAuthOptions = {
     appName: "Commute Tracker",

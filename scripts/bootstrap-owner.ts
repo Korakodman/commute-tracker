@@ -2,24 +2,7 @@ import { createInterface } from "node:readline/promises";
 
 import { MongoClient } from "mongodb";
 
-import { createAuthInstance } from "../src/lib/auth";
-
-const TEST_DATABASE_NAME = "commute-tracker-test";
-
-function requiredEnvironment(name: string): string {
-  const value = process.env[name]?.trim();
-
-  if (!value) {
-    throw new Error(`${name} is required`);
-  }
-
-  return value;
-}
-
-function getDatabaseName(value: string): string {
-  const url = new URL(value);
-  return decodeURIComponent(url.pathname.replace(/^\//, ""));
-}
+import { parseBootstrapEnvironment } from "../src/lib/bootstrap-environment";
 
 async function promptHidden(question: string): Promise<string> {
   const input = process.stdin;
@@ -73,18 +56,8 @@ async function main() {
     );
   }
 
-  const mongoURL = requiredEnvironment("MONGODB_URL");
-  let databaseName: string;
-
-  try {
-    databaseName = getDatabaseName(mongoURL);
-  } catch {
-    throw new Error("MONGODB_URL is not a valid MongoDB URL");
-  }
-
-  if (!databaseName || databaseName === TEST_DATABASE_NAME) {
-    throw new Error("Bootstrap cannot run against the test database");
-  }
+  const environment = parseBootstrapEnvironment();
+  const mongoURL = environment.MONGODB_URL;
 
   const client = new MongoClient(mongoURL);
 
@@ -110,6 +83,7 @@ async function main() {
     readline.close();
 
     const password = await promptHidden("Owner password: ");
+    const { createAuthInstance } = await import("../src/lib/auth");
     const auth = createAuthInstance({
       client,
       disableSignUp: false,

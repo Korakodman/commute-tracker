@@ -45,7 +45,7 @@ Commute Tracker uses Better Auth with a single owner account. Runtime signup is 
 4. Create the first owner account from a terminal only:
 
 ```bash
-AUTH_BOOTSTRAP_CONFIRM=CREATE_SINGLE_OWNER npm run bootstrap-owner
+NODE_ENV=development AUTH_BOOTSTRAP_CONFIRM=CREATE_SINGLE_OWNER npm run bootstrap-owner
 ```
 
 The bootstrap script asks for the owner email, name, and password interactively. It does not accept the password as a command-line argument, does not print it, rejects `commute-tracker-test`, and stops if an account already exists.
@@ -53,9 +53,33 @@ The bootstrap script asks for the owner email, name, and password interactively.
 For PowerShell:
 
 ```powershell
+$env:NODE_ENV="development"
 $env:AUTH_BOOTSTRAP_CONFIRM="CREATE_SINGLE_OWNER"
 npm run bootstrap-owner
 ```
+
+### Production Bootstrap
+
+ก่อนสร้าง Owner Account ใน Production ต้องตรวจสอบให้แน่ใจว่า:
+
+- กำหนด `NODE_ENV=production`
+- `MONGODB_URL` ชี้ไปยัง Production MongoDB เท่านั้น และไม่ใช่ `commute-tracker-test`
+- กำหนด `BETTER_AUTH_SECRET` เป็น Secret แบบสุ่มที่เก็บนอก Source Code
+- กำหนด `BETTER_AUTH_URL` เป็น Origin จริงของ Production ที่ใช้ HTTPS
+- กำหนด `AUTH_BOOTSTRAP_CONFIRM=CREATE_SINGLE_OWNER` เฉพาะใน Shell ที่ใช้รันคำสั่ง
+
+ตัวอย่างรูปแบบคำสั่ง โดยใช้ค่า Placeholder เท่านั้น:
+
+```bash
+NODE_ENV=production \
+MONGODB_URL="<production-mongodb-url>" \
+BETTER_AUTH_SECRET="<production-secret>" \
+BETTER_AUTH_URL="https://<production-host>" \
+AUTH_BOOTSTRAP_CONFIRM=CREATE_SINGLE_OWNER \
+npm run bootstrap-owner
+```
+
+คำสั่งนี้จะสร้าง Owner Account เพียงครั้งเดียวแบบ Interactive และจะหยุดหากพบ Owner Account อยู่แล้ว ห้ามใช้ Test Database URL หรือใส่ Secret จริงลงใน README, Command History หรือ Source Code
 
 The application protects Dashboard pages and data APIs with a Better Auth database-backed session. Sessions expire after 12 hours and may refresh approximately once per hour. Authentication rate limiting is configured for five email sign-in attempts per 60 seconds using the Better Auth database storage.
 
